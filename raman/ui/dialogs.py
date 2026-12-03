@@ -1,15 +1,21 @@
 """보정 대화상자, 로그 창."""
 
 import numpy as np
-from PyQt6.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QGridLayout, QListWidget, QMessageBox,
-                             QVBoxLayout)
+from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtWidgets import (QButtonGroup, QDialog, QDialogButtonBox, QFormLayout, QGridLayout, QListWidget,
+                             QMessageBox, QRadioButton, QVBoxLayout)
 
 from ..analysis.spectral import quadratic_axis, si_auto_axis
 from .widgets import button, dspin, label
 
 
 class CalibrationDialog(QDialog):
-    """3점 다항 보정 / Si 자동 보정. 자주 바꾸지 않으므로 패널 대신 대화상자로 둔다."""
+    """3점 다항 보정 / Si 자동 보정. 자주 바꾸지 않으므로 패널 대신 대화상자로 둔다.
+
+    모달이 아니다: 열려 있는 동안 라이브 스펙트럼은 픽셀 축으로 보이고, 거기서 더블클릭하면
+    선택한 점(●)의 픽셀이 채워진다. 그 점의 파장만 직접 넣으면 된다.
+    """
+    markers_changed = pyqtSignal(list)   # 표의 픽셀들 → 라이브 그래프 표시선
 
     def __init__(self, parent, dm):
         super().__init__(parent)
@@ -25,14 +31,20 @@ class CalibrationDialog(QDialog):
         g.addWidget(label("픽셀", "muted"), 0, 1)
         g.addWidget(label("파장 (nm)", "muted"), 0, 2)
         self.px, self.wl = [], []
+        self.pick_group = QButtonGroup(self)
         for i, (p, w) in enumerate(zip(c.get("pixels", [2052, 1456, 2616]),
                                        c.get("wavelengths", [532.0, 547.14, 517.68])), start=1):
-            g.addWidget(label(f"점 {i}", "muted"), i, 0)
-            sp, sw = dspin(p, 0, 8192, 1, 1.0), dspin(w, 200, 1500, 3, 0.01)
+            rb = QRadioButton(f"점 {i}")
+            rb.setToolTip("선택된 점에 라이브 스펙트럼 더블클릭 픽셀이 들어갑니다.")
+            self.pick_group.addButton(rb, i - 1)
+            g.addWidget(rb, i, 0)
+            sp, sw = dspin(p, 0, 8192, 2, 1.0), dspin(w, 200, 1500, 3, 0.01)
+            sp.valueChanged.connect(self._emit_markers)
             g.addWidget(sp, i, 1)
             g.addWidget(sw, i, 2)
             self.px.append(sp)
             self.wl.append(sw)
+        self.pick_group.button(0).setChecked(True)
         self.lbl_now = label(self._describe(c), "muted", wrap=True)
         b_quad = button("3점 보정 적용", "primary")
         b_quad.clicked.connect(self._apply_quadratic)
@@ -48,6 +60,9 @@ class CalibrationDialog(QDialog):
         lay.addWidget(self.lbl_now)
         lay.addLayout(f)
         lay.addWidget(label("3점 다항 보정 (픽셀 → 파장 → Raman shift)"))
+        lay.addWidget(label("라이브 스펙트럼(픽셀 축)에서 피크를 더블클릭하면 선택한 점의 픽셀이 채워지고 "
+                            "다음 점으로 넘어갑니다. 아는 파장을 넣은 뒤 '3점 보정 적용'을 누르세요.",
+                            "hint", wrap=True))
         lay.addLayout(g)
         lay.addWidget(b_quad)
         lay.addWidget(b_si)
@@ -55,6 +70,17 @@ class CalibrationDialog(QDialog):
         lay.addWidget(label("적용하면 자동 저장되고, 다음 실행 때 그대로 불러옵니다. 맵핑 데이터에도 함께 저장됩니다.",
                             "hint", wrap=True))
         lay.addWidget(box)
+
+    def set_pixel(self, px):
+        """라이브 그래프 더블클릭 → 선택한 점의 픽셀을 채우고 그 점의 파장 칸으로 간 뒤 다음 점을 선택."""
+        i = max(0, self.pick_group.checkedId())
+        self.px[i].setValue(px)
+        self.wl[i].setFocus()
+        self.wl[i].selectAll()
+        self.pick_group.button((i + 1) % len(self.px)).setChecked(True)
+
+    def _emit_markers(self, *_):
+        self.markers_changed.emit([w.value() for w in self.px])
 
     @staticmethod
     def _describe(c):

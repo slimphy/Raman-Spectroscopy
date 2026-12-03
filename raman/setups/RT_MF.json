@@ -8,5 +8,5 @@
              "sw_settle_s": 0.0, "fly_margin_s": 0.03, "z_command_quantum_um": 0.1},
   "defaults": {"fast_axis": "y", "unidirectional": true},
   "z_into_sample": 1,
-  "features": []
+  "features": ["vision", "dark"]
 }

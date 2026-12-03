@@ -5,5 +5,5 @@
   "caps": {"x_trigger_out": true, "y_trigger_out": true, "z_trigger_out": true},
   "limits": {"max_speed_um_s": 10000, "fly_margin_s": 0.03},
   "z_into_sample": 1,
-  "features": ["piak10"]
+  "features": ["piak10", "vision", "dark"]
 }

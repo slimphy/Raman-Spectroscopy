@@ -464,8 +464,27 @@ class MainWindow(QMainWindow):
         self.log(f"카메라 설정: 노출 {cfg['exposure'] * 1000:.1f} ms, ROI {cfg['roi']}, 비닝 {cfg['binning']}")
 
     def open_calibration(self):
-        CalibrationDialog(self, self.dm).exec()
-        self.save_settings()
+        """모달이 아닌 창으로 연다: 열린 동안 라이브 스펙트럼을 더블클릭해 픽셀을 고를 수 있다."""
+        dlg = getattr(self, "_calib_dlg", None)
+        if dlg is not None:
+            dlg.raise_()
+            dlg.activateWindow()
+            return
+        dlg = self._calib_dlg = CalibrationDialog(self, self.dm)
+        self.tabs.setCurrentWidget(self.live_tab)
+        self.live_tab.set_pick_mode(True)
+        self.live_tab.pixel_picked.connect(dlg.set_pixel)
+        dlg.markers_changed.connect(self.live_tab.set_pick_markers)
+        dlg._emit_markers()
+
+        def closed(_r):
+            self.live_tab.pixel_picked.disconnect(dlg.set_pixel)
+            self.live_tab.set_pick_mode(False)
+            self._calib_dlg = None
+            self.save_settings()
+            dlg.deleteLater()
+        dlg.finished.connect(closed)
+        dlg.show()
 
     def _update_calib_label(self):
         c = self.dm.calibration
