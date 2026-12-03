@@ -2,6 +2,8 @@ PyQt6
 pyqtgraph
 numpy
 scipy
+pandas
+Pillow
 pyserial
 torch
 torchvision

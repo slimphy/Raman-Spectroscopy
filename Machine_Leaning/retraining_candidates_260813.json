@@ -1,0 +1,40 @@
+{
+  "production_unchanged": {
+    "checkpoint": "raman_peaknet.pth",
+    "version": "s7",
+    "sha256": "39e2db0c6e4271e1dcf908fd248f49c64fb2ba5208db8f4b40ffb9e150e042e7",
+    "status": "production"
+  },
+  "experiments": [
+    {
+      "checkpoint": "peaknet_grid_smoke.pth",
+      "sha256": "4171c9aa4acf42f19729e979064397c7a884548b539b058f42ef221cfc0e9506",
+      "status": "smoke_test_do_not_use"
+    },
+    {
+      "checkpoint": "peaknet_s9_grid.pth",
+      "sha256": "e4a8f4ab42bd6c8d1aa95330fd03fe9032aed060d54405669b2be2a836be0d91",
+      "status": "rejected_point_count_augmentation_reduced_recall"
+    },
+    {
+      "checkpoint": "peaknet_s10_uniform.pth",
+      "sha256": "43b9f32514e6e359861b899c74507fa1fe40a9ec3c4942c6139c0904edc3c1b0",
+      "status": "invalid_no_epoch_passed_gate_do_not_use"
+    },
+    {
+      "checkpoint": "peaknet_s11_uniform_conservative.pth",
+      "sha256": "540b3d38496707fbbebf2cf20ac43e10e224cc49eb3ae5a86eb77589c2d01a36",
+      "status": "rejected_false_improved_but_recall_and_safety_regressed",
+      "training": {
+        "initial_checkpoint": "peaknet_s7.pth",
+        "epochs": 8,
+        "steps_per_epoch": 40,
+        "batch_size": 10,
+        "learning_rate": 0.00002,
+        "grid_augmentation_probability": 0.35,
+        "source_points": 4096,
+        "seed": 20260815
+      }
+    }
+  ]
+}

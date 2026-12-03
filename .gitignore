@@ -1,8 +1,28 @@
-
-# Python temporary files
+.venv/
+venv/
+.idea/
 __pycache__/
 *.py[cod]
-
-# Stability patch local files
+.pytest_cache/
 *.bak_*
 .stability_patch_bundle/
+
+# Measurement data and generated analysis outputs
+*.[cC][sS][vV]
+*.[tT][sS][vV]
+*.npy
+*.npz
+*.log
+alignment_sessions/
+/logs/
+/tmp/
+/Machine_Leaning/260813-ML_results/
+/Machine_Leaning/eval_harness/*.png
+
+# Instrument-specific settings and vendor packages
+/calibration_settings.json
+/SiC.json
+/2차 개발/
+/MCNewtonMSx v*/
+/드라이버/
+/사용설명서/
