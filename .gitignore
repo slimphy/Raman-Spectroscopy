@@ -1,0 +1,22 @@
+# Python / environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.idea/
+
+# Measurement data and analysis outputs
+*.csv
+*.raw
+*.npy
+*.png
+*.json
+*.txt
+!requirements.txt
+
+# Machine-specific settings (use settings.example.json as a template)
+last_settings.json
+!settings.example.json
+
+# Trained model is tracked on purpose
+!raman_model_v22_final.pth

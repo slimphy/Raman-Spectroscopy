@@ -3,6 +3,7 @@ pyqtgraph
 numpy
 scipy
 pyserial
+pandas
 torch
 torchvision
 torchaudio

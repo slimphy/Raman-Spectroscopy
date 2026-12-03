@@ -6,9 +6,9 @@ try:
     from dcamcon import *
 
     DCAM_AVAILABLE = True
-except ImportError:
+except (ImportError, OSError):
     DCAM_AVAILABLE = False
-    print("⚠️ [Error] dcam.py 또는 dcamcon.py 파일을 찾을 수 없습니다.")
+    print("[Camera] DCAM SDK를 사용할 수 없어 카메라 연결이 비활성화됩니다.")
 
 
 class CameraController:

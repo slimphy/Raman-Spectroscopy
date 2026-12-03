@@ -16,6 +16,7 @@ import pyqtgraph.exporters
 from PyQt6.QtWidgets import QFileDialog
 import time
 import csv
+import json
 
 # 커스텀 모듈
 from camera_controller import CameraController
@@ -25,6 +26,9 @@ from raman_ml import RamanMLProcessor
 import pandas as pd
 from scipy.ndimage import median_filter
 from scipy.optimize import curve_fit
+
+# 최근 설정 저장 파일 (main.py와 같은 폴더)
+SETTINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "last_settings.json")
 
 
 def sigmoid(z, A, B, z0, k):
@@ -886,6 +890,7 @@ class SpectrumViewWidget(QWidget):
         self.current_y_data = None
         self.is_calibrated = False
         self.calibration_func = None
+        self.calibration_state = None  # 최근 설정 저장용 (마지막으로 적용한 보정 정보)
 
         main_layout = QVBoxLayout(self)
 
@@ -953,6 +958,10 @@ class SpectrumViewWidget(QWidget):
 
             self.x_axis = self.calibration_func(raw_pixels)
             self.is_calibrated = True
+            self.calibration_state = {"mode": "quadratic",
+                                      "pixels": [float(p) for p in pixels],
+                                      "wavelengths": [float(w) for w in wavelengths],
+                                      "laser_wl": float(laser_wl)}
             self.plot_widget.setLabel('bottom', 'Raman Shift (cm⁻¹)')
             return True
         except Exception as e:
@@ -2422,6 +2431,7 @@ class ControlPanelWidget(QWidget):
             QTimer.singleShot(200, self._update_ui_labels)
 
     def apply_camera_settings(self):
+        self.main_window.save_settings()
         cam = self.main_window.cam
         if not cam.is_connected: return
         try:
@@ -2464,6 +2474,10 @@ class ControlPanelWidget(QWidget):
             self.main_window.spectrum_view.x_axis = new_x_axis
             self.main_window.spectrum_view.is_calibrated = True
             self.main_window.spectrum_view.calibration_func = lambda px: px * slope + intercept
+            self.main_window.spectrum_view.calibration_state = {"mode": "linear",
+                                                                "slope": float(slope),
+                                                                "intercept": float(intercept)}
+            self.main_window.save_settings()
         except Exception as e:
             print(f"Auto Calib Error: {e}")
 
@@ -2474,6 +2488,7 @@ class ControlPanelWidget(QWidget):
         try:
             self.main_window.spectrum_view.apply_calibration_quadratic(pixels, wavelengths, laser_wl)
             self.main_window.statusBar().showMessage("3-Point 캘리브레이션 적용 완료!")
+            self.main_window.save_settings()
         except Exception as e:
             QMessageBox.critical(self, "Calibration Error", f"캘리브레이션 실패:\n{str(e)}")
 
@@ -2543,6 +2558,124 @@ class MainWindow(QMainWindow):
         splitter.setSizes([450, 950])
         main_layout.addWidget(splitter)
 
+        self.load_settings()
+
+    # ---------------------------------------------------------------
+    # 최근 설정 저장/불러오기 (last_settings.json)
+    # ---------------------------------------------------------------
+    def _settings_widgets(self):
+        cp, sv, mv, hv = self.control_panel, self.spectrum_view, self.mapping_view, self.homoepi_view
+        return {
+            "camera": {
+                "cooler": cp.chk_cooler,
+                "sensor_mode": cp.sensor_mode_combo,
+                "exposure_time": cp.exposure_input,
+                "binning": cp.binning_combo,
+                "roi_start": cp.roi_start,
+                "roi_height": cp.roi_height,
+                "hw_trigger": cp.chk_hw_trigger,
+            },
+            "calibration": {
+                "laser_wl": cp.spin_laser,
+                "px1": cp.px1, "wl1": cp.wl1,
+                "px2": cp.px2, "wl2": cp.wl2,
+                "px3": cp.px3, "wl3": cp.wl3,
+            },
+            "spectrum": {
+                "accumulation": sv.spin_accum,
+                "gaussian": sv.chk_filter,
+                "ml": sv.chk_ml,
+                "als": sv.chk_als,
+            },
+            "stage": {
+                "com_port": cp.combo_com_port,
+                "speed": cp.spin_speed,
+                "step": cp.spin_step,
+            },
+            "mapping": {
+                "map_type": mv.combo_map_type,
+                "x_start": mv.x_start, "x_end": mv.x_end, "x_step": mv.x_step,
+                "y_start": mv.y_start, "y_end": mv.y_end, "y_step": mv.y_step,
+                "z_start": mv.z_start, "z_end": mv.z_end, "z_step": mv.z_step,
+            },
+            "homoepi": {
+                "x_start": hv.sp_x_start, "x_end": hv.sp_x_end, "x_step": hv.sp_x_step,
+                "y_start": hv.sp_y_start, "y_end": hv.sp_y_end, "y_step": hv.sp_y_step,
+                "z_start": hv.sp_z_start, "z_end": hv.sp_z_end, "z_step": hv.sp_z_step,
+                "crop_dist": hv.spin_crop,
+                "ignore_dist": hv.spin_ignore,
+            },
+        }
+
+    @staticmethod
+    def _get_widget_value(w):
+        if isinstance(w, QCheckBox): return w.isChecked()
+        if isinstance(w, (QSpinBox, QDoubleSpinBox)): return w.value()
+        if isinstance(w, QComboBox): return w.currentText()
+        if isinstance(w, QLineEdit): return w.text()
+        return None
+
+    @staticmethod
+    def _set_widget_value(w, value):
+        if isinstance(w, QCheckBox):
+            w.setChecked(bool(value))
+        elif isinstance(w, QSpinBox):
+            w.setValue(int(value))
+        elif isinstance(w, QDoubleSpinBox):
+            w.setValue(float(value))
+        elif isinstance(w, QComboBox):
+            idx = w.findText(str(value))
+            if idx >= 0: w.setCurrentIndex(idx)
+        elif isinstance(w, QLineEdit):
+            w.setText(str(value))
+
+    def save_settings(self):
+        data = {section: {key: self._get_widget_value(w) for key, w in widgets.items()}
+                for section, widgets in self._settings_widgets().items()}
+        data["calibration"]["applied"] = self.spectrum_view.calibration_state
+        try:
+            tmp_path = SETTINGS_FILE + ".tmp"
+            with open(tmp_path, 'w', encoding='utf-8') as f:
+                json.dump(data, f, indent=4, ensure_ascii=False)
+            os.replace(tmp_path, SETTINGS_FILE)
+        except Exception as e:
+            print(f"[Settings] 설정 저장 실패: {e}")
+
+    def load_settings(self):
+        if not os.path.exists(SETTINGS_FILE): return
+        try:
+            with open(SETTINGS_FILE, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+        except Exception as e:
+            print(f"[Settings] 설정 파일 읽기 실패: {e}")
+            return
+
+        for section, widgets in self._settings_widgets().items():
+            saved = data.get(section, {})
+            for key, w in widgets.items():
+                if key in saved:
+                    try:
+                        self._set_widget_value(w, saved[key])
+                    except Exception as e:
+                        print(f"[Settings] '{section}.{key}' 복원 실패: {e}")
+
+        # 마지막으로 적용했던 캘리브레이션 복원
+        calib = data.get("calibration", {}).get("applied")
+        try:
+            if calib and calib.get("mode") == "quadratic":
+                self.spectrum_view.apply_calibration_quadratic(calib["pixels"], calib["wavelengths"], calib["laser_wl"])
+            elif calib and calib.get("mode") == "linear":
+                slope, intercept = calib["slope"], calib["intercept"]
+                sv = self.spectrum_view
+                sv.calibration_func = lambda px: px * slope + intercept
+                sv.x_axis = sv.calibration_func(np.arange(len(sv.x_axis)))
+                sv.is_calibrated = True
+                sv.calibration_state = calib
+        except Exception as e:
+            print(f"[Settings] 캘리브레이션 복원 실패: {e}")
+
+        print(f"[Settings] 최근 설정을 불러왔습니다: {SETTINGS_FILE}")
+
     def toggle_camera(self):
         if not self.cam.is_connected:
             self.cam.initialize_dcam()
@@ -2595,6 +2728,7 @@ class MainWindow(QMainWindow):
             self.is_measuring = False
 
     def closeEvent(self, event):
+        self.save_settings()
         self.live_view.stop_live()
         if hasattr(self.mapping_view, 'mapping_worker') and self.mapping_view.mapping_worker.isRunning():
             self.mapping_view.stop_simulation()
