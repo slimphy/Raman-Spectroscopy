@@ -1,10 +1,13 @@
-PyQt6
-pyqtgraph
-numpy
-scipy
-pandas
-Pillow
-pyserial
-torch
-torchvision
-torchaudio
+# Raman 통합 제어 (python -m raman)
+PyQt6>=6.5
+pyqtgraph>=0.13.3
+numpy>=1.24
+scipy>=1.10
+pandas>=2.0
+pyserial>=3.5
+
+# 선택 기능 (없어도 앱은 실행됨)
+# PeakNet 피크 표시:      torch
+# HDF5 내보내기:          h5py
+# Vision 카메라(IC4):     imagingcontrol4
+pytest>=7

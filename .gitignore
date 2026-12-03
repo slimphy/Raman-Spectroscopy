@@ -26,3 +26,9 @@ alignment_sessions/
 /MCNewtonMSx v*/
 /드라이버/
 /사용설명서/
+
+# 통합 앱: 사용자 설정·시료 라이브러리·측정 데이터 (PC마다 다름)
+/user/
+/data/
+/legacy/calibration_settings.json
+/legacy/logs/

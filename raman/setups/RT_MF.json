@@ -1,0 +1,12 @@
+{
+  "title": "RT · MF XY + Precibeo Z",
+  "camera": {"driver": "dcam", "buffer_count": 16},
+  "stage": {"driver": "hybrid", "port": "COM7", "xy_port": "COM3", "baudrate": 115200},
+  "caps": {"x_trigger_out": false, "y_trigger_out": false, "z_trigger_out": true,
+           "blocking_moves": true, "stick_slip": true},
+  "limits": {"max_speed_um_s": 2000, "xy_tolerance_um": 0.5, "z_tolerance_um": 0.1,
+             "sw_settle_s": 0.0, "fly_margin_s": 0.03, "z_command_quantum_um": 0.1},
+  "defaults": {"fast_axis": "y", "unidirectional": true},
+  "z_into_sample": 1,
+  "features": []
+}

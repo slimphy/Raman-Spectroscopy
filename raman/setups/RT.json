@@ -1,0 +1,11 @@
+{
+  "title": "RT · Precibeo XYZ",
+  "camera": {"driver": "dcam", "buffer_count": 16},
+  "stage": {"driver": "precibeo", "port": "COM4", "baudrate": 115200},
+  "caps": {"x_trigger_out": true, "y_trigger_out": true, "z_trigger_out": true,
+           "blocking_moves": false, "stick_slip": false},
+  "limits": {"max_speed_um_s": 10000, "xy_tolerance_um": 0.5, "z_tolerance_um": 0.1,
+             "sw_settle_s": 0.005, "fly_margin_s": 0.03, "z_command_quantum_um": 0.1},
+  "z_into_sample": 1,
+  "features": []
+}

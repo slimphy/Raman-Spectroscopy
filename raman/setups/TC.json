@@ -1,0 +1,9 @@
+{
+  "title": "TC · Precibeo XYZ + PIAK10",
+  "camera": {"driver": "dcam", "buffer_count": 16},
+  "stage": {"driver": "precibeo", "port": "COM4", "baudrate": 115200},
+  "caps": {"x_trigger_out": true, "y_trigger_out": true, "z_trigger_out": true},
+  "limits": {"max_speed_um_s": 10000, "fly_margin_s": 0.03},
+  "z_into_sample": 1,
+  "features": ["piak10"]
+}
