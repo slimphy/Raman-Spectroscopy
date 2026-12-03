@@ -6,8 +6,10 @@ scipy>=1.10
 pandas>=2.0
 pyserial>=3.5
 
-# 선택 기능 (없어도 앱은 실행됨)
-# PeakNet 피크 표시:      torch
-# HDF5 내보내기:          h5py
-# Vision 카메라(IC4):     imagingcontrol4
+# PeakNet 피크 표시 (Windows PyPI 기본은 CPU 버전)
+torch
+# HDF5 내보내기
+h5py
+# Vision 카메라 (The Imaging Source IC4, 카메라 GenTL 드라이버는 따로 설치)
+imagingcontrol4
 pytest>=7
